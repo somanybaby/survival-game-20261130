@@ -6,15 +6,23 @@
 // (Node 22 runs this TypeScript file as-is; standard library only.)
 
 import { buildDossier } from './vendor/makefun-game.ts';
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)));
 const outDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? 'out');
 
-if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
-mkdirSync(outDir, { recursive: true });
+// The grader mounts the output dir itself (root-owned): the program may
+// write inside it but cannot remove, rename or chmod the dir itself, so
+// clear only its entries, never the directory.
+if (existsSync(outDir)) {
+  for (const entry of readdirSync(outDir)) {
+    rmSync(join(outDir, entry), { recursive: true, force: true });
+  }
+} else {
+  mkdirSync(outDir, { recursive: true });
+}
 for (const part of ['game', 'screenshots']) {
   cpSync(join(repoRoot, part), join(outDir, part), { recursive: true });
 }
